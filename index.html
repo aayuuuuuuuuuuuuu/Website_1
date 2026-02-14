@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rainy Café</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Shadows+Into+Light&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Font sizes – edit these px values to change text size */
+    :root {
+  --dialogue-font-size: 60px;          /* mobile */
+  --dialogue-font-size-desktop: 90px;  /* desktop */
+  --final-question-font-size: 60px;    
+  --final-question-font-size-desktop: 90px;
+  --response-font-size: 60px;
+  --response-font-size-desktop: 90px;
+}
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; touch-action: manipulation; }
+
+    /* Rain effect */
+    .rain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0.6;
+      transition: opacity 2s ease;
+    }
+    .rain.transparent { opacity: 0; }
+    .rain-drop {
+      position: absolute;
+      width: 1px;
+      height: 60px;
+      background: linear-gradient(transparent, rgba(255,255,255,0.3));
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to { transform: translateY(100vh) rotate(0deg); }
+    }
+
+    /* Breathing button */
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    .breathing { animation: breathe 3s ease-in-out infinite; }
+
+    /* Floating particles */
+    .particle {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      background: rgba(255,220,180,0.4);
+      border-radius: 50%;
+      pointer-events: none;
+      animation: particleFloat 6s ease-in-out infinite;
+    }
+    @keyframes particleFloat {
+      0%, 100% { transform: translate(0, 0); opacity: 0.3; }
+      50% { transform: translate(8px, -12px); opacity: 0.6; }
+    }
+
+    /* Smooth text transitions */
+    #dialogueText { transition: opacity 0.35s ease; }
+
+    /* Handwritten-style font */
+    body { font-family: 'Shadows Into Light', cursive; font-weight: bold; }
+
+    #dialogueText { font-size: var(--dialogue-font-size); line-height: 1.4; }
+    @media (min-width: 768px) {
+      #dialogueText { font-size: var(--dialogue-font-size-desktop); }
+    }
+    #finalQuestion { font-size: var(--final-question-font-size); }
+    @media (min-width: 768px) {
+      #finalQuestion { font-size: var(--final-question-font-size-desktop); }
+    }
+    #responseText { font-size: var(--response-font-size); }
+    @media (min-width: 768px) {
+      #responseText { font-size: var(--response-font-size-desktop); }
+    }
+
+    /* Screen warm */
+    .screen-warm { animation: warmPulse 2s ease forwards; }
+    @keyframes warmPulse {
+      to { filter: sepia(0.15) saturate(1.1); }
+    }
+
+    /* Button shake */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-3px); }
+      75% { transform: translateX(3px); }
+    }
+    .shake { animation: gentleShake 0.4s ease; }
+
+    .scene { transition: opacity 2s ease; }
+    .scene.hidden { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body class="bg-neutral-900 text-amber-50 antialiased">
+  <!-- Scene 1: Outside the Café -->
+  <div id="scene1" class="scene fixed inset-0 z-0">
+    <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('assets/images/cafe_outside.png');"></div>
+    <div id="rain" class="rain"></div>
+    <div class="relative z-20 flex h-full flex-col items-center justify-center p-6">
+      <button id="enterBtn" class="breathing rounded-xl bg-amber-900/60 px-10 py-4 text-xl font-medium backdrop-blur-sm transition-all duration-300 hover:bg-amber-800/70 hover:shadow-[0_0_30px_rgba(245,158,11,0.4)] active:scale-95">
+        Enter the café ☕
+      </button>
+    </div>
+  </div>
+
+  <!-- Scene 2: Inside the Café -->
+  <div id="scene2" class="scene fixed inset-0 z-0 opacity-0 pointer-events-none">
+    <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('assets/images/cafe_inside.png');"></div>
+    <div id="particles" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+    <div class="relative z-20 flex h-full flex-col items-center justify-center p-4 md:p-8">
+      <p class="absolute top-8 text-sm text-amber-200/70 tracking-widest">8:42 PM • Rainy Evening</p>
+      <div id="dialogueArea" class="flex w-full max-w-[800px] flex-col items-center justify-center gap-6 min-h-0">
+        <div id="dialogueBox" class="w-full px-6 py-5 md:px-10 md:py-8">
+          <p id="dialogueText" class="min-h-[4rem] text-center leading-relaxed text-amber-50 [text-shadow:0_1px_3px_rgba(0,0,0,0.8)]"></p>
+        </div>
+        <button id="nextBtn" class="rounded-xl bg-amber-900/60 px-6 py-3 text-lg backdrop-blur-sm transition-all hover:bg-amber-800/70 hover:shadow-[0_0_20px_rgba(245,158,11,0.3)] active:scale-95">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Final Moment overlay -->
+  <div id="finalOverlay" class="fixed inset-0 z-30 flex flex-col items-center justify-center gap-8 p-6 opacity-0 pointer-events-none transition-opacity 1s">
+    <p id="finalQuestion" class="text-center font-bold font-medium text-amber-50 [text-shadow:0_1px_3px_rgba(0,0,0,0.8)]">Would you like another coffee?</p>
+    <div id="finalButtons" class="flex flex-wrap justify-center gap-4">
+      <button id="btnYes" class="rounded-xl bg-amber-900/60 px-8 py-3 backdrop-blur-sm transition-all hover:bg-amber-800/70 hover:shadow-[0_0_20px_rgba(245,158,11,0.3)]">Of course ☕</button>
+      <button id="btnLater" class="rounded-xl bg-amber-950/50 px-8 py-3 backdrop-blur-sm transition-all hover:bg-amber-900/60">Maybe later</button>
+    </div>
+  </div>
+
+  <!-- Response overlays -->
+  <div id="responseOverlay" class="fixed inset-0 z-40 flex flex-col items-center justify-center gap-8 p-6 opacity-0 pointer-events-none transition-opacity 1.5s">
+    <p id="responseText" class="max-w-2xl text-center text-amber-50 [text-shadow:0_1px_3px_rgba(0,0,0,0.8)]"></p>
+    <button id="backToHomeBtn" class="rounded-xl bg-amber-900/60 px-8 py-3 backdrop-blur-sm transition-all hover:bg-amber-800/70 hover:shadow-[0_0_20px_rgba(245,158,11,0.3)] opacity-0 pointer-events-none">Back to home</button>
+  </div>
+
+  <audio id="bgMusic" preload="auto" loop>
+    <source src="assets/audio/version_1.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    const messages = [
+                "Hey Divyam 😊",     
+                "I hope you're doing well. 🌸",
+                "I hope the Music and the rain are helping you relax. 🌧️🎵",
+                "I'm glad you're here. ☕",
+                "I have some questions for you. ❓",
+                "What would you call a STREE who just drinks one cup of Tea 🍵",
+                "JAS'WAN'TEA 😆",
+                "STREE ki Lambi CHOTEE Kaatne ke Baad Miane Usse Kya Poocha 🤔",
+                "CHOTEE BACHI HAI kya 😂",
+                "HeHeHeHe 😹",
+                "Just wanted to make you laugh 😜",
+                "I hope you liked the jokes 🙂🎶",
+                "✨🎉🥰❤️"  // your final message with multiple emojis
+];
+
+    const scene1 = document.getElementById('scene1');
+    const scene2 = document.getElementById('scene2');
+    const rain = document.getElementById('rain');
+    const enterBtn = document.getElementById('enterBtn');
+    const bgMusic = document.getElementById('bgMusic');
+    const dialogueText = document.getElementById('dialogueText');
+    const dialogueBox = document.getElementById('dialogueBox');
+    const dialogueArea = document.getElementById('dialogueArea');
+    const finalOverlay = document.getElementById('finalOverlay');
+    const responseOverlay = document.getElementById('responseOverlay');
+    const responseText = document.getElementById('responseText');
+    const btnYes = document.getElementById('btnYes');
+    const btnLater = document.getElementById('btnLater');
+    const backToHomeBtn = document.getElementById('backToHomeBtn');
+
+    const MSG_PAUSE_INTERVAL = 4;
+    const MSG_PAUSE_DURATION = 1000;
+
+    let messageIndex = 0;
+    let isTyping = false;
+    let clickLock = false;
+    let lastAdvanceTime = 0;
+    let inFinalPhase = false;
+    let dialogueActive = false;
+    let finalMessageFinished = false;
+    let musicFinished = false;
+
+
+    function createRain() {
+      for (let i = 0; i < 80; i++) {
+        const drop = document.createElement('div');
+        drop.className = 'rain-drop';
+        drop.style.left = Math.random() * 100 + '%';
+        drop.style.animationDuration = (1 + Math.random() * 1.5) + 's';
+        drop.style.animationDelay = Math.random() * 2 + 's';
+        rain.appendChild(drop);
+      }
+    }
+    createRain();
+
+    function createParticles() {
+      const container = document.getElementById('particles');
+      for (let i = 0; i < 20; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.style.left = Math.random() * 100 + '%';
+        p.style.top = Math.random() * 100 + '%';
+        p.style.animationDelay = Math.random() * 4 + 's';
+        p.style.animationDuration = (5 + Math.random() * 4) + 's';
+        container.appendChild(p);
+      }
+    }
+    createParticles();
+
+    function fadeAudio(targetVol, duration) {
+      const start = bgMusic.volume;
+      const startTime = performance.now();
+      function tick(now) {
+        const elapsed = now - startTime;
+        const t = Math.min(elapsed / duration, 1);
+        bgMusic.volume = start + (targetVol - start) * t;
+        if (t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    enterBtn.addEventListener('click', () => {
+      if (clickLock) return;
+      clickLock = true;
+      bgMusic.volume = 0;
+      bgMusic.play().catch(() => {});
+      fadeAudio(0.6, 3000);
+      rain.classList.add('transparent');
+      scene1.style.transition = 'opacity 2s ease';
+      scene1.style.opacity = '0';
+      setTimeout(() => {
+        scene2.classList.remove('opacity-0', 'pointer-events-none');
+        scene2.classList.add('opacity-100');
+        scene1.classList.add('hidden');
+        dialogueActive = true;
+        startDialogue();
+        clickLock = false;
+      }, 2000);
+    });
+
+    function typeMessage(text, onComplete) {
+      isTyping = true;
+      dialogueText.style.transition = 'opacity 0.4s ease';
+      dialogueText.style.opacity = '0';
+      setTimeout(() => {
+        dialogueText.textContent = text;
+        dialogueText.style.opacity = '1';
+        isTyping = false;
+        onComplete?.();
+      }, 400);
+    }
+
+    function startDialogue() {
+      typeMessage(messages[messageIndex], () => {});
+    }
+
+    function advanceDialogue() {
+      if (isTyping) return;
+      if (clickLock) return;
+      if (Date.now() - lastAdvanceTime < 400) return;
+      lastAdvanceTime = Date.now();
+      messageIndex++;
+      if (messageIndex >= messages.length) {
+        showFinalMoment();
+        return;
+      }
+      if (messageIndex % MSG_PAUSE_INTERVAL === 0 && messageIndex > 0) {
+        clickLock = true;
+        setTimeout(() => {
+          typeMessage(messages[messageIndex], () => {});
+          clickLock = false;
+        }, MSG_PAUSE_DURATION);
+      } else {
+        typeMessage(messages[messageIndex], () => {});
+      }
+    }
+
+    function handleAdvance() {
+      if (inFinalPhase || !dialogueActive) return;
+      if (finalOverlay.classList.contains('opacity-100')) return;
+      advanceDialogue();
+    }
+
+    const nextBtn = document.getElementById('nextBtn');
+    document.addEventListener('click', handleAdvance);
+    document.addEventListener('touchend', handleAdvance, { passive: true });
+    dialogueArea.addEventListener('click', handleAdvance);
+    dialogueArea.style.cursor = 'pointer';
+    nextBtn.addEventListener('click', (e) => { e.stopPropagation(); handleAdvance(); });
+
+    function showFinalMoment() {
+      inFinalPhase = true;
+      setTimeout(() => {
+        dialogueBox.style.opacity = '0';
+        nextBtn.style.opacity = '0';
+        dialogueBox.style.transition = 'opacity 1s';
+        nextBtn.style.transition = 'opacity 1s';
+        setTimeout(() => {
+          finalOverlay.classList.remove('opacity-0', 'pointer-events-none');
+          finalOverlay.style.transition = 'opacity 1s';
+          finalOverlay.classList.add('opacity-100');
+          finalOverlay.style.pointerEvents = 'auto';
+        }, 500);
+      }, 2000);
+    }
+
+    function resetToStart() {
+      responseOverlay.classList.add('opacity-0', 'pointer-events-none');
+      responseOverlay.classList.remove('opacity-100');
+      bgMusic.pause();
+      bgMusic.currentTime = 0;
+      scene2.classList.add('opacity-0', 'pointer-events-none');
+      scene2.classList.remove('opacity-100');
+      scene1.classList.remove('hidden');
+      scene1.style.opacity = '1';
+      rain.classList.remove('transparent');
+      finalOverlay.classList.add('opacity-0', 'pointer-events-none');
+      finalOverlay.classList.remove('opacity-100');
+      finalOverlay.style.pointerEvents = 'none';
+      responseText.textContent = '';
+      dialogueText.textContent = '';
+      dialogueText.style.opacity = '1';
+      dialogueBox.style.opacity = '1';
+      nextBtn.style.opacity = '1';
+      document.body.classList.remove('screen-warm');
+      messageIndex = 0;
+      isTyping = false;
+      clickLock = false;
+      inFinalPhase = false;
+      dialogueActive = false;
+      finalMessageFinished = false;
+      musicFinished = false;
+      backToHomeBtn.classList.add('opacity-0','pointer-events-none');
+    }
+    
+
+
+    function tryRevealExit() {
+  if (finalMessageFinished && musicFinished) {
+    backToHomeBtn.classList.remove('opacity-0', 'pointer-events-none');
+    backToHomeBtn.classList.add('opacity-100');
+        }
+    }
+    bgMusic.addEventListener('ended', () => {
+  musicFinished = true;
+  tryRevealExit();
+});
+
+
+    btnYes.addEventListener('click', () => {
+      if (clickLock) return;
+      clickLock = true;
+      document.body.classList.add('screen-warm');
+      finalOverlay.classList.add('opacity-0');
+      finalOverlay.classList.remove('opacity-100');
+      finalOverlay.style.pointerEvents = 'none';
+      responseOverlay.classList.remove('pointer-events-none', 'opacity-0');
+      responseText.textContent = "I was hoping you'd stay a little longer.✨";
+      responseText.style.transition = 'opacity 1s';
+      responseOverlay.classList.add('opacity-100');
+      setTimeout(() => {
+        responseText.style.opacity = '0';
+        setTimeout(() => {
+          responseText.textContent = "Thank you for the time we shared here. 🫶";
+          responseText.style.opacity = '1';
+
+          // fade music gently instead of waiting whole track
+          setTimeout(() => {
+
+        finalMessageFinished = true;
+
+        // now start music fade AFTER user reads it
+        fadeAudio(0, 4000);
+
+        setTimeout(() => {
+        bgMusic.pause();
+        musicFinished = true;
+        tryRevealExit();   // button appears here
+        }, 4000);
+
+        clickLock = false;
+
+        }, 1500);
+        }, 1000);
+      }, 3000);
+    });
+
+    btnLater.addEventListener('click', () => {
+  if (clickLock) return;
+  clickLock = true;
+
+  btnLater.classList.add('shake');
+  setTimeout(() => btnLater.classList.remove('shake'), 400);
+
+  finalOverlay.classList.remove('opacity-100');
+  finalOverlay.classList.add('opacity-0');
+  finalOverlay.style.pointerEvents = 'none';
+
+  setTimeout(() => {
+    responseText.textContent = "I'll still keep this table for you.💜";
+    responseOverlay.classList.remove('pointer-events-none', 'opacity-0');
+    responseOverlay.classList.add('opacity-100');
+
+    // allow reading time
+    setTimeout(() => {
+
+      finalMessageFinished = true;
+
+      // fade music same as other ending
+      fadeAudio(0, 4000);
+      setTimeout(() => {
+        bgMusic.pause();
+        musicFinished = true;
+        tryRevealExit();   // button appears
+      }, 4000);
+
+      clickLock = false;
+
+    }, 1000); // reading pause
+
+  }, 500);
+});
+
+    backToHomeBtn.addEventListener('click', () => {
+      if (clickLock) return;
+      clickLock = true;
+      resetToStart();
+      clickLock = false;
+    });
+  </script>
+</body>
+</html>
