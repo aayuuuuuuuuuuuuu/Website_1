@@ -162,7 +162,13 @@
                 "HeHeHeHe 😹",
                 "Just wanted to make you laugh 😜",
                 "I hope you liked the jokes 🙂🎶",
-                "✨🎉🥰❤️"  // your final message with multiple emojis
+                "Jokes Apart",
+                "You’re naturally kind to people in small ways.🌸🤗",
+                "You made me trust people a little more again.💛✨",
+                "I know I want your presence in my World.🌎💖",
+                "You're the Best🌟💯",
+                "A Big Hug and a Kiss to you.🤗💞",
+                "✨🎉🥰❤️"  
 ];
 
     const scene1 = document.getElementById('scene1');
@@ -359,43 +365,58 @@
 });
 
 
-    btnYes.addEventListener('click', () => {
-      if (clickLock) return;
-      clickLock = true;
-      document.body.classList.add('screen-warm');
-      finalOverlay.classList.add('opacity-0');
-      finalOverlay.classList.remove('opacity-100');
-      finalOverlay.style.pointerEvents = 'none';
-      responseOverlay.classList.remove('pointer-events-none', 'opacity-0');
-      responseText.textContent = "I was hoping you'd stay a little longer.✨";
-      responseText.style.transition = 'opacity 1s';
-      responseOverlay.classList.add('opacity-100');
+btnYes.addEventListener('click', () => {
+  if (clickLock) return;
+  clickLock = true;
+  document.body.classList.add('screen-warm');
+  
+  // Hide the final overlay first
+  finalOverlay.style.transition = 'opacity 1s';
+  finalOverlay.classList.add('opacity-0');
+  finalOverlay.classList.remove('opacity-100');
+  finalOverlay.style.pointerEvents = 'none';
+  
+  // Wait for the overlay to fade out before showing response
+  setTimeout(() => {
+    responseOverlay.classList.remove('pointer-events-none');
+    responseOverlay.classList.remove('opacity-0');
+    responseText.textContent = "Thank You...For staying little longer.✨";
+    responseText.style.opacity = '0';  // Start hidden
+    responseText.style.transition = 'opacity 1s';
+    responseOverlay.style.transition = 'opacity 1s';
+    responseOverlay.classList.add('opacity-100');
+    
+    // Fade in the text smoothly
+    setTimeout(() => {
+      responseText.style.opacity = '1';
+    }, 100);
+    
+    setTimeout(() => {
+      responseText.style.opacity = '0';
       setTimeout(() => {
-        responseText.style.opacity = '0';
-        setTimeout(() => {
-          responseText.textContent = "Thank you for the time we shared here. 🫶";
-          responseText.style.opacity = '1';
+        responseText.textContent = "Thank you for the time we shared here. 🫶";
+        responseText.style.opacity = '1';
 
-          // fade music gently instead of waiting whole track
+        // Reduced reading time
+        setTimeout(() => {
+          finalMessageFinished = true;
+
+          // now start music fade AFTER user reads it
+          fadeAudio(0, 4000);
+
           setTimeout(() => {
+            bgMusic.pause();
+            musicFinished = true;
+            tryRevealExit();   // button appears here
+          }, 4000);
 
-        finalMessageFinished = true;
-
-        // now start music fade AFTER user reads it
-        fadeAudio(0, 4000);
-
-        setTimeout(() => {
-        bgMusic.pause();
-        musicFinished = true;
-        tryRevealExit();   // button appears here
-        }, 4000);
-
-        clickLock = false;
+          clickLock = false;
 
         }, 1500);
-        }, 1000);
-      }, 3000);
-    });
+      }, 1000);
+    }, 3000);
+  }, 1000);  // Wait 1 second for finalOverlay to fade out
+});
 
     btnLater.addEventListener('click', () => {
   if (clickLock) return;
